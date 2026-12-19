@@ -127,9 +127,142 @@ curl http://127.0.0.1:8000/mcp \
 
 ## 6. Поиск аудитории на localhost
 
-- Вывод тестов:
-- Список инструментов после регистрации поиска:
-- Мои вызовы для `orbit` и `ORBIT` и оба результата:
+### Тесты
+
+Из каталога `starter`:
+
+```bash
+.venv/bin/python -m unittest discover -s tests -v
+```
+
+```text
+test_all_clubs (test_lookup.LookupTests.test_all_clubs) ... ok
+test_lookup_is_case_sensitive (test_lookup.LookupTests.test_lookup_is_case_sensitive) ... ok
+test_unknown_club (test_lookup.LookupTests.test_unknown_club) ... ok
+test_ping (test_ping.PingTests.test_ping) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+OK
+```
+
+### Начальные запросы
+
+После `initialize` и `notifications/initialized` из раздела на 4 балла:
+
+Запрос:
+
+```bash
+curl http://127.0.0.1:8000/mcp \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2025-11-25' \
+  --json '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+```
+
+Ответ:
+
+```json
+{
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+        "tools": [
+            {
+                "description": "Проверить связь с сервером",
+                "inputSchema": {
+                    "properties": {},
+                    "type": "object",
+                    "title": "pingArguments"
+                },
+                "name": "ping",
+                "outputSchema": {
+                    "properties": {
+                        "result": { "title": "Result", "type": "string" }
+                    },
+                    "required": ["result"],
+                    "type": "object",
+                    "title": "pingOutput"
+                }
+            },
+            {
+                "description": "Найти аудиторию клуба по точному идентификатору",
+                "inputSchema": {
+                    "properties": {
+                        "club_id": { "title": "Club Id", "type": "string" }
+                    },
+                    "required": ["club_id"],
+                    "type": "object",
+                    "title": "lookup_club_roomArguments"
+                },
+                "name": "lookup_club_room",
+                "outputSchema": {
+                    "properties": {
+                        "result": { "title": "Result", "type": "string" }
+                    },
+                    "required": ["result"],
+                    "type": "object",
+                    "title": "lookup_club_roomOutput"
+                }
+            }
+        ]
+    }
+}
+```
+
+Появился `lookup_club_room` с соответствующей схемой.
+
+### Вызов с `orbit`
+
+Запрос:
+
+```bash
+curl http://127.0.0.1:8000/mcp \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2025-11-25' \
+  --json '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"lookup_club_room","arguments":{"club_id":"orbit"}}}'
+```
+
+Ответ:
+
+```json
+{
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {
+        "content": [{ "text": "Б-204", "type": "text" }],
+        "isError": false,
+        "structuredContent": { "result": "Б-204" }
+    }
+}
+```
+
+### Вызов с `ORBIT`
+
+Запрос:
+
+```bash
+curl http://127.0.0.1:8000/mcp \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2025-11-25' \
+  --json '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"lookup_club_room","arguments":{"club_id":"ORBIT"}}}'
+```
+
+Ответ:
+
+```json
+{
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": {
+        "content": [{ "text": "Клуб не найден", "type": "text" }],
+        "isError": false,
+        "structuredContent": { "result": "Клуб не найден" }
+    }
+}
+```
+
+Для `orbit` сервер вернул `Б-204`, для `ORBIT` — `Клуб не найден`. Оба вызова завершились с `isError: false`.
 
 ## 8. Контейнер на ВМ
 
