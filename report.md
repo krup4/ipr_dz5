@@ -266,8 +266,145 @@ curl http://127.0.0.1:8000/mcp \
 
 ## 8. Контейнер на ВМ
 
-- Мои команды сборки и запуска:
-- Вывод одного сеанса на ВМ: `docker ps`, список инструментов и вызов поиска с результатом:
+### Сборка и запуск
+
+На ВМ `mcp` (ip: `89.169.147.98`), из каталога `~/ipr_dz5/starter`:
+
+```bash
+sudo docker compose up --build -d
+```
+
+Файлы для сборки и запуска: [Dockerfile](starter/Dockerfile) и [docker-compose.yaml](starter/docker-compose.yaml).
+
+### Проверка контейнера
+
+```bash
+sudo docker ps
+```
+
+```text
+CONTAINER ID   IMAGE         COMMAND                  CREATED         STATUS         PORTS                      NAMES
+08bddf18f780   starter-mcp   "python server.py --…"   8 seconds ago   Up 6 seconds   127.0.0.1:8000->8000/tcp   starter-mcp-1
+```
+
+Контейнер `starter-mcp-1` запущен. Порт опубликован на `127.0.0.1:8000` ВМ.
+
+### Инициализация
+
+```bash
+curl http://127.0.0.1:8000/mcp \
+  -H 'Accept: application/json, text/event-stream' \
+  --json '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"curl","version":"1.0"}}}'
+```
+
+```json
+{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+        "capabilities": {
+            "prompts": { "listChanged": false },
+            "resources": { "listChanged": false, "subscribe": false },
+            "tools": { "listChanged": false }
+        },
+        "protocolVersion": "2025-11-25",
+        "serverInfo": { "name": "Клубное расписание", "version": "0.1.0" }
+    }
+}
+```
+
+```bash
+curl -i http://127.0.0.1:8000/mcp \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2025-11-25' \
+  --json '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+```
+
+```http
+HTTP/1.1 202 Accepted
+date: Sat, 19 Dec 2026 12:33:54 GMT
+server: uvicorn
+content-type: application/json
+content-length: 0
+```
+
+### Список инструментов
+
+```bash
+curl http://127.0.0.1:8000/mcp \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2025-11-25' \
+  --json '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+```
+
+```json
+{
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+        "tools": [
+            {
+                "description": "Проверить связь с сервером",
+                "inputSchema": {
+                    "properties": {},
+                    "type": "object",
+                    "title": "pingArguments"
+                },
+                "name": "ping",
+                "outputSchema": {
+                    "properties": {
+                        "result": { "title": "Result", "type": "string" }
+                    },
+                    "required": ["result"],
+                    "type": "object",
+                    "title": "pingOutput"
+                }
+            },
+            {
+                "description": "Найти аудиторию клуба по точному идентификатору",
+                "inputSchema": {
+                    "properties": {
+                        "club_id": { "title": "Club Id", "type": "string" }
+                    },
+                    "required": ["club_id"],
+                    "type": "object",
+                    "title": "lookup_club_roomArguments"
+                },
+                "name": "lookup_club_room",
+                "outputSchema": {
+                    "properties": {
+                        "result": { "title": "Result", "type": "string" }
+                    },
+                    "required": ["result"],
+                    "type": "object",
+                    "title": "lookup_club_roomOutput"
+                }
+            }
+        ]
+    }
+}
+```
+
+### Поиск аудитории клуба `orbit`
+
+```bash
+curl http://127.0.0.1:8000/mcp \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2025-11-25' \
+  --json '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"lookup_club_room","arguments":{"club_id":"orbit"}}}'
+```
+
+```json
+{
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {
+        "content": [{ "text": "Б-204", "type": "text" }],
+        "isError": false,
+        "structuredContent": { "result": "Б-204" }
+    }
+}
+```
 
 ## 10. Вопрос ассистенту
 
